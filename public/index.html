@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSH Exam Generate</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="app-header">
+        <div class="brand-lockup">
+          <div class="brand-mark">OE</div>
+          <div>
+            <h1>OSH Exam Generate</h1>
+            <p>课程内容到考试模块的生成工作台</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div id="connectionBadge" class="connection-badge">未连接</div>
+          <button id="generateImportBtn" class="primary-action" type="button">生成并导入</button>
+        </div>
+      </header>
+
+      <section class="hero-strip">
+        <div>
+          <span class="eyebrow">Exam Builder</span>
+          <h2>从主站课程/电子书批量生成考试，或手动粘贴内容出题</h2>
+        </div>
+        <div class="metric-row">
+          <div class="metric">
+            <span id="metricQuestions">0</span>
+            <small>题目</small>
+          </div>
+          <div class="metric">
+            <span id="metricScore">0</span>
+            <small>总分</small>
+          </div>
+          <div class="metric">
+            <span id="metricExpire">--</span>
+            <small>分钟</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="resource-catalog">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Catalog</span>
+            <h3>主站资源列表</h3>
+          </div>
+          <div class="catalog-actions">
+            <label class="inline-check">
+              <input id="skipExistingInput" type="checkbox" checked />
+              <span>跳过已有试卷</span>
+            </label>
+            <select id="resourceFilter">
+              <option value="all">全部</option>
+              <option value="course">仅课程</option>
+              <option value="book">仅电子书</option>
+            </select>
+            <button id="refreshResourcesBtn" class="ghost-action" type="button">刷新列表</button>
+            <button id="batchGenerateBtn" class="primary-action" type="button">批量生成并导入</button>
+          </div>
+        </div>
+
+        <div id="resourceStatus" class="resource-status">配置 API Base 和 Token 后点击「刷新列表」。</div>
+
+        <div class="resource-table-wrap">
+          <table class="resource-table">
+            <thead>
+              <tr>
+                <th class="col-check"><input id="selectAllResources" type="checkbox" /></th>
+                <th>类型</th>
+                <th>ID</th>
+                <th>标题</th>
+                <th>试卷状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="resourceTableBody">
+              <tr class="resource-empty-row">
+                <td colspan="6">暂无数据，请先刷新列表。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="exam-catalog">
+        <div class="panel-head">
+          <div>
+            <span class="panel-kicker">Exams</span>
+            <h3>考试列表</h3>
+          </div>
+          <div class="catalog-actions">
+            <input id="examKeywordInput" class="search-input" type="search" placeholder="搜索试卷标题..." />
+            <select id="examResourceFilter">
+              <option value="">全部关联</option>
+              <option value="course">课程关联</option>
+              <option value="book">电子书关联</option>
+            </select>
+            <button id="refreshExamsBtn" class="ghost-action" type="button">刷新考试</button>
+          </div>
+        </div>
+
+        <div id="examStatus" class="resource-status">点击「刷新考试」查看主站考试模块中的试卷。</div>
+        <div id="examDetailCard" class="exam-detail-card hidden"></div>
+
+        <div class="resource-table-wrap">
+          <table class="resource-table">
+            <thead>
+              <tr>
+                <th>考试 ID</th>
+                <th>标题</th>
+                <th>关联资源</th>
+                <th>题量</th>
+                <th>总分</th>
+                <th>状态</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody id="examTableBody">
+              <tr class="resource-empty-row">
+                <td colspan="7">暂无数据，请先刷新考试列表。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pager-row">
+          <button id="examPrevBtn" class="ghost-action" type="button">上一页</button>
+          <span id="examPagerInfo">第 1 页</span>
+          <button id="examNextBtn" class="ghost-action" type="button">下一页</button>
+        </div>
+      </section>
+
+      <form id="examForm" class="workspace">
+        <aside class="config-panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Connection</span>
+              <h3>主项目连接</h3>
+            </div>
+          </div>
+          <label class="field">
+            <span>API Base</span>
+            <input name="apiBase" value="https://juegeresource.top/pc" />
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>AppID</span>
+              <input name="appid" placeholder="可留空" />
+            </label>
+            <label class="field">
+              <span>Token</span>
+              <input name="token" placeholder="管理员 token" />
+            </label>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="panel-head compact">
+            <div>
+              <span class="panel-kicker">Paper</span>
+              <h3>试卷参数</h3>
+            </div>
+          </div>
+          <label class="field">
+            <span>试卷标题</span>
+            <input name="title" value="自动生成试卷" />
+          </label>
+          <div class="three-col">
+            <label class="field">
+              <span>题量</span>
+              <input name="questionCount" type="number" min="1" max="80" value="10" />
+            </label>
+            <label class="field">
+              <span>时长</span>
+              <input name="expire" type="number" min="1" value="60" />
+            </label>
+            <label class="field">
+              <span>及格</span>
+              <input name="passScore" type="number" min="1" value="60" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>标签</span>
+            <input name="tags" value="自动生成,考试" />
+          </label>
+
+          <div class="divider"></div>
+
+          <div class="panel-head compact">
+            <div>
+              <span class="panel-kicker">Resource</span>
+              <h3>资源挂载</h3>
+            </div>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>类型</span>
+              <select name="resourceType">
+                <option value="">不关联</option>
+                <option value="course">课程</option>
+                <option value="course_section">课程小节</option>
+                <option value="doc">站内文档</option>
+                <option value="book">电子书</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>ID</span>
+              <input name="resourceId" type="number" placeholder="可选" />
+            </label>
+          </div>
+          <label class="field">
+            <span>链接</span>
+            <input name="resourceUrl" placeholder="/course/lesson/123" />
+          </label>
+        </aside>
+
+        <section class="content-panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Source</span>
+              <h3>生成内容</h3>
+            </div>
+            <div class="source-actions">
+              <button id="sampleBtn" class="ghost-action" type="button">填入示例</button>
+              <button id="clearBtn" class="ghost-action danger" type="button">清空</button>
+            </div>
+          </div>
+          <textarea
+            name="sourceText"
+            placeholder="粘贴课程目录、讲义、Markdown、PDF/Word 提取文本。"
+          ></textarea>
+          <div class="action-row">
+            <button id="generateBtn" class="secondary-action" type="button">生成预览</button>
+            <button id="importBtn" class="secondary-action" type="button">导入当前预览</button>
+            <button id="exportSqlBtn" class="secondary-action" type="button">导出 SQL</button>
+          </div>
+        </section>
+
+        <section class="preview-panel">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">Preview</span>
+              <h3>试卷预览</h3>
+            </div>
+            <button id="jsonToggleBtn" class="ghost-action" type="button">JSON</button>
+          </div>
+
+          <div id="status" class="status-card">
+            <span class="status-dot"></span>
+            <span>等待输入</span>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <div class="empty-icon">⌘</div>
+            <h4>尚未生成试卷</h4>
+            <p>输入课程内容后点击生成预览。</p>
+          </div>
+
+          <div id="summaryCards" class="summary-grid hidden"></div>
+          <div id="qualityReport" class="quality-report hidden"></div>
+          <div id="questionList" class="question-list"></div>
+          <pre id="jsonPreview" class="json-preview hidden">{}</pre>
+        </section>
+      </form>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
